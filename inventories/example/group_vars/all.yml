@@ -1,0 +1,61 @@
+# Variables loaded automatically for every host in this inventory.
+# To override or extend values for a specific group, create a matching file at
+# inventories/example/group_vars/<group>.yml (or host_vars/<host>.yml).
+---
+# -----------------------------------------------------------------------------
+# System users & SSH authorized keys (consumed by roles/users)
+# See roles/users/defaults/main.yml for all supported fields.
+# -----------------------------------------------------------------------------
+
+# Base list of local user accounts to manage on every host.
+users_list:
+  - name: ubuntu
+    # Grant passwordless sudo via a validated /etc/sudoers.d/ubuntu drop-in.
+    sudo_nopasswd: true
+    # Example salted SHA-512 password hash for the plaintext password "example".
+    # Generated with: openssl passwd -6 example
+    # Replace this with your own hash before running on real hosts (and avoid
+    # storing real passwords in plain text in version control).
+    password: "$6$9bevSZ/Lw1ZmYfXi$wxI7MDR3tki9tYo8JnrTi4T1xFC265cOjGcSbo/cY8uL51AG80J9czJs.hvfsQlR2BpCyZymhX5SPVPQvj0c/."
+    # List of SSH public keys allowed to log in as this user.
+    # WARNING: users_authorized_keys_exclusive defaults to true, so an empty
+    # list ([]) removes the user's existing ~/.ssh/authorized_keys file!
+    # Replace [] with your real SSH public key(s) before running, e.g.:
+    #   authorized_keys:
+    #     - "ssh-ed25519 AAAA... you@example.com"
+    authorized_keys: []
+
+  # Second example showing a named user with sudo group membership (password
+  # required for sudo) instead of passwordless sudo.
+  - name: alice
+    # Optional GECOS / display name stored in /etc/passwd.
+    comment: Alice Example
+    # Login shell for the user (defaults to users_default_shell: /bin/bash).
+    shell: /bin/bash
+    # Supplementary Unix groups to add the user to.
+    groups:
+      - sudo
+    # Set to true to create /etc/sudoers.d/alice with NOPASSWD:ALL.
+    sudo_nopasswd: false
+    # Add Alice's SSH public key(s) here before running:
+    #   authorized_keys:
+    #     - "ssh-ed25519 AAAA... alice@example.com"
+    authorized_keys: []
+
+# Tip: Use users_extra_list in a subgroup file (e.g. group_vars/nodes.yml) to
+# add extra users or append authorized_keys/groups to existing users without
+# duplicating users_list above.
+
+# -----------------------------------------------------------------------------
+# SSH hardening (consumed by roles/ssh)
+# See roles/ssh/defaults/main.yml for all supported options, including
+# ssh_extra_config and ssh_match_blocks.
+# -----------------------------------------------------------------------------
+
+# Disable direct SSH logins as root (connect as a named user and use sudo).
+ssh_permit_root_login: "no"
+
+# Disable password-based SSH logins so only SSH key authentication is accepted.
+# Make sure at least one valid SSH public key is listed in authorized_keys above
+# before applying, otherwise you may lock yourself out of the host.
+ssh_password_authentication: "no"

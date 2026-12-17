@@ -1,0 +1,25 @@
+# Main entry-point playbook for configuring your fleet.
+# Run it with an explicit inventory:
+#   ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --check --diff
+---
+- name: Configure base hosts (users and SSH hardening)
+  # Target every host in the selected inventory. Narrow this to a group
+  # (e.g. nodes) or pass --limit <host-or-group> on the command line.
+  hosts: all
+  # Run tasks with privilege escalation (sudo) because managing users,
+  # sudoers, and /etc/ssh/sshd_config.d requires root access.
+  become: true
+  # Roles are loaded from ./roles (configured in ansible.cfg) and run in order.
+  # Keep "users" before "ssh" so SSH keys are in place before password logins
+  # are disabled.
+  roles:
+    - role: users
+      # Tags let you run only a subset of the playbook (e.g. --tags users).
+      tags:
+        - users
+    - role: ssh
+      tags:
+        - ssh
+    # Extend your fleet automation by adding more roles here (for example:
+    # system packages, firewall rules, NTP/timezone, monitoring agents, etc.)
+    # or by appending additional plays below targeting specific host groups.

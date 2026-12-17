@@ -1,0 +1,124 @@
+---
+- name: Initialize merged users map
+  ansible.builtin.set_fact:
+    users_merged_map: {}
+
+- name: Merge users_list and users_extra_list by username
+  ansible.builtin.set_fact:
+    users_merged_map: >-
+      {{
+        users_merged_map | combine({
+          item.name: (users_merged_map[item.name] | default({}) | combine(item)) | combine(
+            {
+              'authorized_keys': (
+                ((users_merged_map[item.name] | default({})).authorized_keys | default([]))
+                + (item.authorized_keys | default([]))
+              ) | unique | list
+            } if ('authorized_keys' in (users_merged_map[item.name] | default({})) or 'authorized_keys' in item) else {}
+          ) | combine(
+            {
+              'groups': (
+                ((users_merged_map[item.name] | default({})).groups | default([]))
+                + (item.groups | default([]))
+              ) | unique | list
+            } if ('groups' in (users_merged_map[item.name] | default({})) or 'groups' in item) else {}
+          )
+        })
+      }}
+  loop: "{{ users_list + users_extra_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: "{{ 'password' in item }}"
+
+- name: Build effective user list
+  ansible.builtin.set_fact:
+    users_effective_list: "{{ users_merged_map.values() | list }}"
+  no_log: true
+
+- name: Manage system users
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    state: "{{ item.state | default('present') }}"
+    comment: "{{ item.comment | default(omit) }}"
+    uid: "{{ item.uid | default(omit) }}"
+    shell: "{{ item.shell | default(users_default_shell) }}"
+    groups: "{{ item.groups | default(omit) }}"
+    append: "{{ (item.append | default(true)) if ('groups' in item) else omit }}"
+    create_home: "{{ item.create_home | default(true) }}"
+    password: "{{ item.password | default(omit) }}"
+    update_password: "{{ (item.update_password | default('always')) if ('password' in item) else omit }}"
+  loop: "{{ users_effective_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: "{{ 'password' in item }}"
+  register: users_managed
+
+- name: Ensure .ssh directory exists for users
+  ansible.builtin.file:
+    path: "{{ item.home | default('/home/' ~ item.item.name) }}/.ssh"
+    state: directory
+    owner: "{{ item.item.name }}"
+    mode: "0700"
+  loop: "{{ users_managed.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when:
+    - (item.item.state | default('present')) == 'present'
+    - (item.item.authorized_keys | default([])) | length > 0
+    - not (ansible_check_mode and item.uid is not defined)
+
+- name: Configure SSH authorized keys for users
+  ansible.posix.authorized_key:
+    user: "{{ item.item.name }}"
+    key: "{{ item.item.authorized_keys | join('\n') }}"
+    state: present
+    manage_dir: true
+    exclusive: "{{ item.item.authorized_keys_exclusive | default(users_authorized_keys_exclusive) }}"
+  loop: "{{ users_managed.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when:
+    - (item.item.state | default('present')) == 'present'
+    - (item.item.authorized_keys | default([])) | length > 0
+    - not (ansible_check_mode and item.uid is not defined)
+
+- name: Remove authorized_keys file when key list is explicitly empty
+  ansible.builtin.file:
+    path: "{{ item.home | default('/home/' ~ item.item.name) }}/.ssh/authorized_keys"
+    state: absent
+  loop: "{{ users_managed.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when:
+    - (item.item.state | default('present')) == 'present'
+    - "'authorized_keys' in item.item"
+    - item.item.authorized_keys | length == 0
+    - item.item.authorized_keys_exclusive | default(users_authorized_keys_exclusive)
+
+- name: Configure passwordless sudoers drop-in for users
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (users role)
+      {{ item.name }} ALL=(ALL) NOPASSWD:ALL
+    dest: "/etc/sudoers.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+  loop: "{{ users_effective_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - (item.state | default('present')) == 'present'
+    - item.sudo_nopasswd | default(false) | bool
+
+- name: Remove passwordless sudoers drop-in when disabled or user absent
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.name }}"
+    state: absent
+  loop: "{{ users_effective_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    (item.state | default('present')) == 'absent'
+    or not (item.sudo_nopasswd | default(false) | bool)

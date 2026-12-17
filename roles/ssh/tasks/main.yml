@@ -1,0 +1,47 @@
+---
+- name: Ensure sshd_config.d directory exists
+  ansible.builtin.file:
+    path: "{{ ssh_dropin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy sshd hardening drop-in configuration
+  ansible.builtin.template:
+    src: hardening.conf.j2
+    dest: "{{ ssh_dropin_dir }}/{{ ssh_dropin_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Reload sshd
+
+- name: Validate full sshd configuration
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Read effective sshd configuration
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -T
+  register: ssh_effective_config
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Assert hardening settings are not overridden in sshd_config
+  ansible.builtin.assert:
+    that:
+      - "('permitrootlogin ' ~ (ssh_permit_root_login | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('passwordauthentication ' ~ (ssh_password_authentication | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('kbdinteractiveauthentication ' ~ (ssh_kbd_interactive_authentication | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('pubkeyauthentication ' ~ (ssh_pubkey_authentication | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('permitemptypasswords ' ~ (ssh_permit_empty_passwords | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('x11forwarding ' ~ (ssh_x11_forwarding | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('maxauthtries ' ~ (ssh_max_auth_tries | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+      - "('loglevel ' ~ (ssh_log_level | string | lower)) in (ssh_effective_config.stdout_lines | map('lower') | list)"
+    fail_msg: >-
+      Effective sshd configuration (sshd -T) does not match {{ ssh_dropin_dir }}/{{ ssh_dropin_file }}.
+      Check /etc/ssh/sshd_config for missing 'Include /etc/ssh/sshd_config.d/*.conf'
+      or conflicting directives above the Include line.
+  when: not ansible_check_mode

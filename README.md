@@ -1,0 +1,111 @@
+# ansible-playbook-examples
+
+Minimal, annotated example Ansible playbook and self-contained roles for configuring Linux hosts (Ubuntu 22.04 `jammy` / 24.04 `noble`). Use this repository as a starting point and add your own inventories, groups, and roles to automate the rest of your fleet.
+
+Included roles:
+
+- **`roles/users`** — create/update/remove users, manage `authorized_keys`, merge per-group additive users/keys via `users_extra_list`, and configure `visudo`-validated passwordless `/etc/sudoers.d/` drop-ins.
+- **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over `50-cloud-init.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
+
+## Repository Layout
+
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── ci.yml             # CI workflow (yamllint, ansible-lint, syntax & inventory checks)
+├── ansible.cfg                # Loads roles from ./roles; no default inventory (forces -i)
+├── mise.toml                  # Optional Python + .venv + Galaxy setup tasks
+├── prek.toml                  # Linting hooks (builtin + yamllint + ansible-lint)
+├── requirements.yml           # Required Galaxy collection (ansible.posix)
+├── inventories/
+│   └── example/
+│       ├── hosts.yml          # Example hosts (using documentation IPs)
+│       └── group_vars/
+│           └── all.yml        # Shared users, SSH keys, and SSH hardening settings
+├── playbooks/
+│   └── site.yml               # Entry-point playbook (runs users, then ssh)
+└── roles/
+    ├── users/                 # Self-contained user & authorized_keys role
+    └── ssh/                   # Self-contained OpenSSH hardening role
+```
+
+## Prerequisites
+
+Target hosts need Python 3 and an OpenSSH server reachable over SSH with a user that has `sudo` privileges (defaults to `ubuntu` in `inventories/example/hosts.yml`).
+
+### Option A: Using `mise`
+
+```bash
+mise trust
+mise install
+mise run setup
+```
+
+### Option B: Standard Python virtualenv
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade ansible-core
+ansible-galaxy collection install -r requirements.yml --force
+```
+
+## Before You Run
+
+1. Update `inventories/example/hosts.yml` with your host IPs/hostnames and `ansible_user`.
+2. Edit `inventories/example/group_vars/all.yml`:
+   - Add your real SSH public key(s) to `authorized_keys` (they are intentionally left empty as `[]` in this example).
+   - Replace the example `password` hash (currently a salted SHA-512 hash of `example`, generated with `openssl passwd -6 example`).
+
+> **Warning**: By default, `users_authorized_keys_exclusive` is `true` (an empty `authorized_keys: []` removes any existing `~/.ssh/authorized_keys` file) and `ssh_password_authentication` is `"no"`. Add your active SSH public key and run with `--check --diff` before applying.
+
+## Usage
+
+Dry-run on a single host or the whole inventory first:
+
+```bash
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit node-001 --check --diff
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --check --diff
+```
+
+Apply to a single host or all hosts:
+
+```bash
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit node-001
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml
+```
+
+Run a single role by tag (`users` or `ssh`):
+
+```bash
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --tags users
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --tags ssh
+```
+
+## Post-Run Verification
+
+Keep your current SSH session open while testing a new connection in a second terminal, then verify on the target host:
+
+```bash
+id alice
+sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentication|maxauthtries|loglevel) '
+```
+
+## Extending This Repo
+
+- **Add environments**: Copy `inventories/example/` (e.g. `inventories/staging/`, `inventories/production/`).
+- **Add host groups**: Define new groups under `all.children` in `hosts.yml` and place group-specific variables in `group_vars/<group>.yml`.
+- **Add roles**: Create new roles under `roles/<name>/` and list them in `playbooks/site.yml`.
+- **Customize defaults**: Check `roles/users/defaults/main.yml` and `roles/ssh/defaults/main.yml` for all available variables (including `users_extra_list`, `ssh_extra_config`, and `ssh_match_blocks`).
+
+## Linting & CI
+
+Local pre-commit checks:
+
+```bash
+prek install
+prek run --all-files
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `yamllint`, `ansible-lint`, `ansible-playbook --syntax-check`, and `ansible-inventory` validation automatically on pull requests and pushes to `main`.

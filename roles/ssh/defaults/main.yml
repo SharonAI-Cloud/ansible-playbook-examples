@@ -1,0 +1,26 @@
+---
+ssh_service_name: ssh
+ssh_dropin_dir: /etc/ssh/sshd_config.d
+ssh_dropin_file: 00-hardening.conf
+
+ssh_permit_root_login: "no"
+ssh_password_authentication: "no"
+ssh_kbd_interactive_authentication: "no"
+ssh_pubkey_authentication: "yes"
+ssh_permit_empty_passwords: "no"
+ssh_x11_forwarding: "no"
+ssh_max_auth_tries: 3
+ssh_log_level: "VERBOSE"
+ssh_extra_config: {}
+
+# Optional list of sshd Match blocks rendered after global directives and
+# terminated with "Match all" so subsequent included files are unaffected.
+# Example:
+# ssh_match_blocks:
+#   - condition: "User jump"
+#     settings:
+#       AllowTcpForwarding: "local"
+#       AllowAgentForwarding: "no"
+#       PermitTTY: "no"
+#       ForceCommand: "/usr/sbin/nologin"
+ssh_match_blocks: []

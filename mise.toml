@@ -1,0 +1,12 @@
+[tools]
+python = "3.13"
+
+[env]
+_.python.venv = { path = ".venv", create = true, uv_create_args = ["--seed"] }
+
+[tasks.setup]
+description = "Install ansible-core into .venv and install Galaxy collections"
+run = """
+pip install --upgrade ansible-core
+ansible-galaxy collection install -r requirements.yml --force
+"""

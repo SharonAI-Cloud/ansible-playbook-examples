@@ -1,0 +1,24 @@
+# Managed by Ansible (ssh role)
+# Named 00-* so these settings take precedence over 50-cloud-init.conf (first match wins).
+PermitRootLogin {{ ssh_permit_root_login }}
+PasswordAuthentication {{ ssh_password_authentication }}
+KbdInteractiveAuthentication {{ ssh_kbd_interactive_authentication }}
+PubkeyAuthentication {{ ssh_pubkey_authentication }}
+PermitEmptyPasswords {{ ssh_permit_empty_passwords }}
+X11Forwarding {{ ssh_x11_forwarding }}
+MaxAuthTries {{ ssh_max_auth_tries }}
+LogLevel {{ ssh_log_level }}
+{% for key, value in ssh_extra_config.items() %}
+{{ key }} {{ value }}
+{% endfor %}
+{% if ssh_match_blocks | length > 0 %}
+{% for block in ssh_match_blocks %}
+
+Match {{ block.condition }}
+{% for key, value in block.settings.items() %}
+  {{ key }} {{ value }}
+{% endfor %}
+{% endfor %}
+
+Match all
+{% endif %}

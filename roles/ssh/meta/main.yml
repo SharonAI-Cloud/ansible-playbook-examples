@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  role_name: ssh
+  namespace: sharonai
+  author: SharonAI Cloud
+  description: Configure and harden OpenSSH server (sshd) via sshd_config.d drop-in
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+dependencies: []

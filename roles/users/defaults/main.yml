@@ -1,0 +1,26 @@
+---
+users_default_shell: /bin/bash
+users_authorized_keys_exclusive: true
+
+# Base list of users to manage (typically set in group_vars/all.yml).
+# Example:
+# users_list:
+#   - name: alice
+#     comment: Alice Example
+#     shell: /bin/bash
+#     groups:
+#       - sudo
+#     sudo_nopasswd: true
+#     append: true
+#     create_home: true
+#     uid: 1001
+#     state: present
+#     authorized_keys:
+#       - "ssh-ed25519 AAAA... alice@example.com"
+#     authorized_keys_exclusive: true
+users_list: []
+
+# Additive list of extra users or extra authorized_keys/groups for existing
+# users (typically set in subgroup group_vars or host_vars). Entries with the
+# same username are merged with users_list before applying.
+users_extra_list: []
