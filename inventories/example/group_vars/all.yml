@@ -36,6 +36,10 @@ users_list:
     groups:
       - sudo
     # Set to true to create /etc/sudoers.d/alice with NOPASSWD:ALL.
+    # NOTE: with sudo_nopasswd: false, alice can only use sudo after a
+    # password is set for her account (via the `password` field or with
+    # `passwd` on the host). As configured here she is in the sudo group
+    # but has no password, so sudo will not work until one is set.
     sudo_nopasswd: false
     # Add Alice's SSH public key(s) here before running:
     #   authorized_keys:

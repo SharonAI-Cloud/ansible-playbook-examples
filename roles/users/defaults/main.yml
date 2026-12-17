@@ -24,3 +24,11 @@ users_list: []
 # users (typically set in subgroup group_vars or host_vars). Entries with the
 # same username are merged with users_list before applying.
 users_extra_list: []
+
+# NOTE: Any group referenced in a user's `groups` must already exist on the
+# target host — ansible.builtin.user fails with "Group <name> does not exist"
+# otherwise. Create groups first (ansible.builtin.group) or use groups that
+# ship with Ubuntu (sudo, adm, ...).
+# NOTE: In --check mode the authorized_keys tasks are skipped (the
+# ansible.posix.authorized_key module does not support check mode), so
+# --check --diff will not show changes to SSH keys.

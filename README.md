@@ -59,6 +59,11 @@ ansible-galaxy collection install -r requirements.yml --force
    - Replace the example `password` hash (currently a salted SHA-512 hash of `example`, generated with `openssl passwd -6 example`).
 
 > **Warning**: By default, `users_authorized_keys_exclusive` is `true` (an empty `authorized_keys: []` removes any existing `~/.ssh/authorized_keys` file) and `ssh_password_authentication` is `"no"`. Add your active SSH public key and run with `--check --diff` before applying.
+>
+> **Notes**:
+> - Any Unix group referenced in a user's `groups` must already exist on the target host; `ansible.builtin.user` fails with `Group <name> does not exist` otherwise. Create groups first (e.g. with `ansible.builtin.group`) or use groups that ship with Ubuntu (`sudo`, `adm`, ...).
+> - In `--check` mode, `authorized_keys` management tasks are skipped (the `ansible.posix.authorized_key` module does not support check mode), so `--check --diff` will not show changes to SSH keys.
+> - `ansible.cfg` sets `host_key_checking = False` for convenient first-time bootstrap of new hosts. Re-enable it (remove the line from `ansible.cfg`) for production fleets where host-key pinning matters.
 
 ## Usage
 
@@ -109,3 +114,7 @@ prek run --all-files
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `yamllint`, `ansible-lint`, `ansible-playbook --syntax-check`, and `ansible-inventory` validation automatically on pull requests and pushes to `main`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

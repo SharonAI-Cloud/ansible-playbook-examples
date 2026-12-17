@@ -15,9 +15,12 @@ ssh_extra_config: {}
 
 # Optional list of sshd Match blocks rendered after global directives and
 # terminated with "Match all" so subsequent included files are unaffected.
+# The condition is rendered verbatim after "Match", e.g. "Group bastion-users"
+# or "User git". Blocks are terminated with "Match all" so subsequently
+# included sshd_config files are unaffected.
 # Example:
 # ssh_match_blocks:
-#   - condition: "User jump"
+#   - condition: "Group bastion-users"
 #     settings:
 #       AllowTcpForwarding: "local"
 #       AllowAgentForwarding: "no"
