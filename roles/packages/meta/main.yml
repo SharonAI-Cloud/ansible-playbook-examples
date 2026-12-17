@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: packages
+  namespace: sharonai
+  author: SharonAI Cloud
+  description: Install or remove system packages via apt/dnf with a merge-friendly list API
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: AlmaLinux
+      versions:
+        - "9"
+
+dependencies: []

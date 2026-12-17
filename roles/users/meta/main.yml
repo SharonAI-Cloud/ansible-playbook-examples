@@ -11,5 +11,8 @@ galaxy_info:
       versions:
         - jammy
         - noble
+    - name: AlmaLinux
+      versions:
+        - "9"
 
 dependencies: []

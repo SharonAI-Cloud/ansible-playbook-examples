@@ -1,0 +1,42 @@
+---
+# Refresh package manager metadata before installing. Only needed on
+# Debian/Ubuntu, where the apt cache can be stale; dnf refreshes metadata on
+# demand. cache_valid_time makes repeated runs cheap. Skipped in check mode
+# so a dry-run never mutates system state.
+- name: Update apt cache (Debian/Ubuntu)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ packages_cache_valid_time }}"
+  when:
+    - ansible_facts.os_family == "Debian"
+    - not ansible_check_mode
+
+# Merge base and extra lists and deduplicate, so the same package can be
+# listed in both without producing duplicate entries downstream.
+- name: Merge packages_list and packages_extra_list
+  ansible.builtin.set_fact:
+    packages_effective_list: "{{ (packages_list + packages_extra_list) | unique | list }}"
+
+# The generic ansible.builtin.package module dispatches to apt on
+# Debian/Ubuntu and dnf on RHEL-family hosts, so one task covers both
+# families. For manager-specific options (e.g. apt autoremove, dnf
+# enablerepo, package holds/pinning) use ansible.builtin.apt or
+# ansible.builtin.dnf directly in a task guarded by ansible_facts.os_family.
+#
+# RHEL-family gotcha: AlmaLinux/RHEL preinstall "curl-minimal" (and
+# "wget-minimal" on some images), which CONFLICTS with the full "curl"
+# package. Installing curl there fails with a Depsolve error unless the
+# minimal package is erased. The dnf module can do that safely with
+# allowerasing — use a distro-specific task like this when needed:
+#
+# - name: Install curl on RHEL-family hosts (replaces curl-minimal)
+#   ansible.builtin.dnf:
+#     name: curl
+#     state: present
+#     allowerasing: true
+#   when: ansible_facts.os_family == "RedHat"
+- name: Install or remove packages
+  ansible.builtin.package:
+    name: "{{ packages_effective_list }}"
+    state: "{{ packages_state }}"
+  when: packages_effective_list | length > 0

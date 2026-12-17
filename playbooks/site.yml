@@ -10,9 +10,13 @@
   # sudoers, and /etc/ssh/sshd_config.d requires root access.
   become: true
   # Roles are loaded from ./roles (configured in ansible.cfg) and run in order.
-  # Keep "users" before "ssh" so SSH keys are in place before password logins
-  # are disabled.
+  # Keep "packages" first so tooling is available early, and "users" before
+  # "ssh" so SSH keys are in place before password logins are disabled.
   roles:
+    - role: packages
+      # Tags let you run only a subset of the playbook (e.g. --tags packages).
+      tags:
+        - packages
     - role: users
       # Tags let you run only a subset of the playbook (e.g. --tags users).
       tags:
@@ -21,5 +25,5 @@
       tags:
         - ssh
     # Extend your fleet automation by adding more roles here (for example:
-    # system packages, firewall rules, NTP/timezone, monitoring agents, etc.)
+    # firewall rules, NTP/timezone, monitoring agents, etc.)
     # or by appending additional plays below targeting specific host groups.

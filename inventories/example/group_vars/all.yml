@@ -8,6 +8,9 @@
 # -----------------------------------------------------------------------------
 
 # Base list of local user accounts to manage on every host.
+# NOTE: group names differ per distro family — Ubuntu/Debian use "sudo",
+# RHEL-family (AlmaLinux, Rocky, RHEL) use "wheel" for the administrative
+# group. Groups must already exist on the target host.
 users_list:
   - name: ubuntu
     # Grant passwordless sudo via a validated /etc/sudoers.d/ubuntu drop-in.
@@ -49,6 +52,22 @@ users_list:
 # Tip: Use users_extra_list in a subgroup file (e.g. group_vars/nodes.yml) to
 # add extra users or append authorized_keys/groups to existing users without
 # duplicating users_list above.
+
+# -----------------------------------------------------------------------------
+# System packages (consumed by roles/packages)
+# See roles/packages/defaults/main.yml for all supported options.
+# -----------------------------------------------------------------------------
+
+# Base list of packages managed on every host. The packages role dispatches
+# to apt on Debian/Ubuntu and dnf on RHEL-family hosts (AlmaLinux, Rocky).
+# Use packages_extra_list in subgroup group_vars to add packages without
+# duplicating this list.
+# RHEL-family note: "curl"/"wget" conflict with the preinstalled
+# curl-minimal/wget-minimal packages; see the commented dnf example in
+# roles/packages/tasks/main.yml if you need the full curl on those hosts.
+packages_list:
+  - ca-certificates
+  - git
 
 # -----------------------------------------------------------------------------
 # SSH hardening (consumed by roles/ssh)
