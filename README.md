@@ -6,6 +6,7 @@ Included roles:
 
 - **`roles/users`** — create/update/remove users, manage `authorized_keys`, merge per-group additive users/keys via `users_extra_list`, and configure `visudo`-validated passwordless `/etc/sudoers.d/` drop-ins.
 - **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over distro drop-ins such as `50-cloud-init.conf` and `50-redhat.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
+- **`roles/system_packages`** — install shared baseline packages (`system_packages_list`) and additive subgroup packages (`system_packages_extra_list`) across `dnf` (AlmaLinux) and `apt` (Ubuntu).
 
 ## Repository Layout
 
@@ -26,10 +27,11 @@ Included roles:
 │           ├── cpu.yml        # CPU-node (AlmaLinux 10) extra users/overrides
 │           └── gpu.yml        # GPU-node (Ubuntu 24.04) extra users/overrides
 ├── playbooks/
-│   └── site.yml               # Entry-point playbook (runs users, then ssh)
+│   └── site.yml               # Entry-point playbook (users, ssh, system_packages)
 └── roles/
     ├── users/                 # Self-contained user & authorized_keys role (with molecule/)
-    └── ssh/                   # Self-contained OpenSSH hardening role (with molecule/)
+    ├── ssh/                   # Self-contained OpenSSH hardening role (with molecule/)
+    └── system_packages/       # Self-contained baseline package installation role (with molecule/)
 ```
 
 ## Prerequisites
@@ -79,11 +81,12 @@ ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit cpu
 ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml
 ```
 
-Run a single role by tag (`users` or `ssh`):
+Run a single role by tag (`users`, `ssh`, or `packages`):
 
 ```bash
 ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --tags users
 ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --tags ssh
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --tags packages
 ```
 
 ## Post-Run Verification
@@ -106,7 +109,7 @@ sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentic
 
 Requires Docker. Each role carries its own Molecule scenario under `roles/<name>/molecule/default/` testing AlmaLinux 10 and Ubuntu 24.04 (including an idempotence pass and `verify.yml` assertions):
 
-- **`roles/users`** runs in plain, unprivileged containers (`sleep infinity`, no `systemd`, no extra capabilities).
+- **`roles/users`** and **`roles/system_packages`** run in plain, unprivileged containers (`sleep infinity`, no `systemd`, no extra capabilities).
 - **`roles/ssh`** runs in non-privileged `systemd` containers with private cgroup v2 namespaces and `CAP_SYS_ADMIN` (only so `systemd` can remount the container's own `/sys/fs/cgroup` read-write to test the `Reload sshd` handler).
 
 ```bash
@@ -117,6 +120,7 @@ ansible-galaxy collection install community.docker
 # Test an individual role:
 (cd roles/users && molecule test)
 (cd roles/ssh && molecule test)
+(cd roles/system_packages && molecule test)
 
 # Or test all roles:
 mise run test

@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: system_packages
+  namespace: sharonai
+  author: SharonAI Cloud
+  description: Install baseline and group-specific system packages on Ubuntu and AlmaLinux hosts
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+    - name: EL
+      versions:
+        - "10"
+
+dependencies: []

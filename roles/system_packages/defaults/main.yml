@@ -1,0 +1,9 @@
+---
+# Base list of packages installed on every host (set in group_vars/all.yml).
+# Put packages that share the same name across AlmaLinux and Ubuntu here.
+system_packages_list: []
+
+# Additive list of extra packages (set in subgroup group_vars or host_vars).
+# Useful for OS-specific package names (e.g. openssh-clients vs openssh-client)
+# or role/hardware-specific tooling.
+system_packages_extra_list: []

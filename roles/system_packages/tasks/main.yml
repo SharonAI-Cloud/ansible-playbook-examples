@@ -1,0 +1,18 @@
+---
+- name: Combine base and extra system packages
+  ansible.builtin.set_fact:
+    system_packages_effective_list: "{{ (system_packages_list + system_packages_extra_list) | unique }}"
+
+- name: Update apt cache on Debian/Ubuntu
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - system_packages_effective_list | length > 0
+
+- name: Install configured system packages
+  ansible.builtin.package:
+    name: "{{ system_packages_effective_list }}"
+    state: present
+  when: system_packages_effective_list | length > 0

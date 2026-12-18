@@ -1,0 +1,7 @@
+---
+system_packages_list:
+  - jq
+  - openssh-server
+  - rsync
+  - tmux
+  - unzip

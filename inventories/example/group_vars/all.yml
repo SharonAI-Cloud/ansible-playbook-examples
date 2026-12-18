@@ -45,3 +45,15 @@ ssh_permit_root_login: "no"
 # Make sure at least one valid SSH public key is listed in authorized_keys above
 # (and in cpu.yml / gpu.yml) before applying, otherwise you may lock yourself out.
 ssh_password_authentication: "no"
+
+# -----------------------------------------------------------------------------
+# Baseline system packages (consumed by roles/system_packages)
+# Use packages that share the same name on both AlmaLinux 10 and Ubuntu 24.04.
+# OS-specific package names go in system_packages_extra_list (cpu.yml / gpu.yml).
+# -----------------------------------------------------------------------------
+system_packages_list:
+  - jq # JSON processor for inspecting CLI/API output
+  - openssh-server # OpenSSH daemon
+  - rsync # Fast file synchronization
+  - tmux # Terminal multiplexer for persistent sessions
+  - unzip # Extract .zip archives
