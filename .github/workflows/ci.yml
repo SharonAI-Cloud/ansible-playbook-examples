@@ -122,7 +122,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install "ansible-core>=2.18,<2.23" "molecule>=26,<27" "molecule-plugins[docker]>=26,<27"
           ansible-galaxy collection install -r requirements.yml --force
-          ansible-galaxy collection install community.docker
+          ansible-galaxy collection install "community.docker>=5,<6"
 
       - name: Run Molecule tests for ${{ matrix.role }}
         working-directory: roles/${{ matrix.role }}
