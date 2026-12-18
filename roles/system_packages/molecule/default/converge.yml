@@ -1,0 +1,6 @@
+---
+- name: Converge system_packages role
+  hosts: all
+  become: true
+  roles:
+    - role: system_packages

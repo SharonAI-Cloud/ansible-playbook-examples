@@ -2,7 +2,7 @@
 # Run it with an explicit inventory:
 #   ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --check --diff
 ---
-- name: Configure base hosts (users and SSH hardening)
+- name: Configure base hosts (users, SSH hardening, and baseline packages)
   # Target every host in the selected inventory. Narrow this to a group
   # (e.g. cpu or gpu) or pass --limit <host-or-group> on the command line.
   hosts: all
@@ -20,6 +20,9 @@
     - role: ssh
       tags:
         - ssh
+    - role: system_packages
+      tags:
+        - packages
     # Extend your fleet automation by adding more roles here (for example:
     # system packages, firewall rules, NTP/timezone, monitoring agents, etc.)
     # or by appending additional plays below targeting specific host groups.

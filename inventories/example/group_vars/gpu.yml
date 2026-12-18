@@ -12,3 +12,11 @@ users_extra_list:
     #   authorized_keys:
     #     - "ssh-ed25519 AAAA... you@example.com"
     authorized_keys: []
+
+# Ubuntu 24.04 package names merged with system_packages_list from all.yml.
+# Note: "bat" installs its binary as "batcat" on Debian/Ubuntu.
+system_packages_extra_list:
+  - openssh-client # SSH/SCP/SFTP client (named openssh-clients on AlmaLinux)
+  - tcptraceroute # TCP-based traceroute (useful when ICMP is blocked)
+  - bat # cat clone with syntax highlighting (binary: batcat)
+  - dnsutils # DNS utilities such as dig (named bind-utils on AlmaLinux)

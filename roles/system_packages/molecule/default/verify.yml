@@ -1,0 +1,45 @@
+# Assertions verifying baseline and OS-specific subgroup packages are installed.
+---
+- name: Verify system_packages role
+  hosts: all
+  become: true
+  vars:
+    system_packages_verify_expected: >-
+      {{
+        ['jq', 'openssh-server', 'rsync', 'tmux', 'unzip']
+        + (['openssh-clients', 'traceroute', 'bind-utils'] if ansible_facts['os_family'] == 'RedHat'
+           else ['openssh-client', 'tcptraceroute', 'bat', 'dnsutils'])
+      }}
+    system_packages_verify_binaries: >-
+      {{
+        ['jq', 'rsync', 'tmux', 'unzip', 'ssh']
+        + (['traceroute', 'dig'] if ansible_facts['os_family'] == 'RedHat'
+           else ['tcptraceroute', 'batcat', 'dig'])
+      }}
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Assert all expected packages are installed
+      ansible.builtin.assert:
+        that:
+          - item in ansible_facts.packages
+        fail_msg: "Expected package '{{ item }}' to be installed."
+      loop: "{{ system_packages_verify_expected }}"
+
+    - name: Check expected CLI binaries exist under /usr/bin
+      ansible.builtin.stat:
+        path: "/usr/bin/{{ item }}"
+      register: system_packages_verify_bin_stats
+      loop: "{{ system_packages_verify_binaries }}"
+
+    - name: Assert expected CLI binaries are executable
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.executable
+        fail_msg: "Expected executable binary '/usr/bin/{{ item.item }}' to exist."
+      loop: "{{ system_packages_verify_bin_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
