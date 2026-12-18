@@ -1,0 +1,12 @@
+---
+users_list:
+  - name: alice
+    comment: Alice Example
+    shell: /bin/bash
+    groups:
+      - "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
+    sudo_nopasswd: false
+    password: "$6$9bevSZ/Lw1ZmYfXi$wxI7MDR3tki9tYo8JnrTi4T1xFC265cOjGcSbo/cY8uL51AG80J9czJs.hvfsQlR2BpCyZymhX5SPVPQvj0c/."
+    authorized_keys:
+      # Throwaway public key generated for Molecule testing (private key discarded).
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM7Jw+ViR80NcPfADKVxTDgey6BLdUuNm+B2MJF/zUab alice@example.com"

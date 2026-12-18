@@ -1,17 +1,24 @@
-# Variables loaded automatically for every host in this inventory.
-# To override or extend values for a specific group, create a matching file at
-# inventories/example/group_vars/<group>.yml (or host_vars/<host>.yml).
+# Variables loaded automatically for every host in this inventory (both cpu and
+# gpu groups). Group-specific additions live in group_vars/cpu.yml and
+# group_vars/gpu.yml; per-host overrides can be added in host_vars/<host>.yml.
 ---
 # -----------------------------------------------------------------------------
 # System users & SSH authorized keys (consumed by roles/users)
 # See roles/users/defaults/main.yml for all supported fields.
 # -----------------------------------------------------------------------------
 
-# Base list of local user accounts to manage on every host.
+# Base list of local user accounts managed on every host.
 users_list:
-  - name: ubuntu
-    # Grant passwordless sudo via a validated /etc/sudoers.d/ubuntu drop-in.
-    sudo_nopasswd: true
+  - name: alice
+    # Optional GECOS / display name stored in /etc/passwd.
+    comment: Alice Example
+    # Login shell for the user (defaults to users_default_shell: /bin/bash).
+    shell: /bin/bash
+    # Supplementary Unix groups ("wheel" on AlmaLinux, "sudo" on Ubuntu).
+    groups:
+      - "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
+    # Set to true to create /etc/sudoers.d/alice with NOPASSWD:ALL.
+    sudo_nopasswd: false
     # Example salted SHA-512 password hash for the plaintext password "example".
     # Generated with: openssl passwd -6 example
     # Replace this with your own hash before running on real hosts (and avoid
@@ -22,29 +29,8 @@ users_list:
     # list ([]) removes the user's existing ~/.ssh/authorized_keys file!
     # Replace [] with your real SSH public key(s) before running, e.g.:
     #   authorized_keys:
-    #     - "ssh-ed25519 AAAA... you@example.com"
-    authorized_keys: []
-
-  # Second example showing a named user with sudo group membership (password
-  # required for sudo) instead of passwordless sudo.
-  - name: alice
-    # Optional GECOS / display name stored in /etc/passwd.
-    comment: Alice Example
-    # Login shell for the user (defaults to users_default_shell: /bin/bash).
-    shell: /bin/bash
-    # Supplementary Unix groups to add the user to.
-    groups:
-      - sudo
-    # Set to true to create /etc/sudoers.d/alice with NOPASSWD:ALL.
-    sudo_nopasswd: false
-    # Add Alice's SSH public key(s) here before running:
-    #   authorized_keys:
     #     - "ssh-ed25519 AAAA... alice@example.com"
     authorized_keys: []
-
-# Tip: Use users_extra_list in a subgroup file (e.g. group_vars/nodes.yml) to
-# add extra users or append authorized_keys/groups to existing users without
-# duplicating users_list above.
 
 # -----------------------------------------------------------------------------
 # SSH hardening (consumed by roles/ssh)
@@ -57,5 +43,5 @@ ssh_permit_root_login: "no"
 
 # Disable password-based SSH logins so only SSH key authentication is accepted.
 # Make sure at least one valid SSH public key is listed in authorized_keys above
-# before applying, otherwise you may lock yourself out of the host.
+# (and in cpu.yml / gpu.yml) before applying, otherwise you may lock yourself out.
 ssh_password_authentication: "no"

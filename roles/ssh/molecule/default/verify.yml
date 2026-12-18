@@ -1,0 +1,44 @@
+# Assertions verifying roles/ssh on AlmaLinux 10 and Ubuntu 24.04.
+---
+- name: Verify ssh role
+  hosts: all
+  become: true
+  vars:
+    ssh_verify_ssh_service: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
+  tasks:
+    - name: Check sshd hardening drop-in
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/00-hardening.conf
+      register: ssh_verify_ssh_dropin
+
+    - name: Assert sshd hardening drop-in exists with strict mode
+      ansible.builtin.assert:
+        that:
+          - ssh_verify_ssh_dropin.stat.exists
+          - ssh_verify_ssh_dropin.stat.mode == '0600'
+
+    - name: Read effective sshd configuration
+      ansible.builtin.command:
+        cmd: /usr/sbin/sshd -T
+      register: ssh_verify_sshd_effective
+      changed_when: false
+
+    - name: Assert effective sshd hardening directives
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'passwordauthentication no' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'kbdinteractiveauthentication no' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'pubkeyauthentication yes' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'permitemptypasswords no' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'x11forwarding no' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'maxauthtries 3' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+          - "'loglevel verbose' in (ssh_verify_sshd_effective.stdout_lines | map('lower') | list)"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert SSH service is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[ssh_verify_ssh_service ~ '.service'].state == 'running'

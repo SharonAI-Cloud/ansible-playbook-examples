@@ -4,7 +4,7 @@
 ---
 - name: Configure base hosts (users and SSH hardening)
   # Target every host in the selected inventory. Narrow this to a group
-  # (e.g. nodes) or pass --limit <host-or-group> on the command line.
+  # (e.g. cpu or gpu) or pass --limit <host-or-group> on the command line.
   hosts: all
   # Run tasks with privilege escalation (sudo) because managing users,
   # sudoers, and /etc/ssh/sshd_config.d requires root access.

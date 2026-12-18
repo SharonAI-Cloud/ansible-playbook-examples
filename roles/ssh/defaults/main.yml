@@ -1,5 +1,5 @@
 ---
-ssh_service_name: ssh
+ssh_service_name: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
 ssh_dropin_dir: /etc/ssh/sshd_config.d
 ssh_dropin_file: 00-hardening.conf
 

@@ -1,0 +1,41 @@
+# Per-role Molecule scenario for roles/users using plain, unprivileged Docker
+# containers (no systemd, no --privileged, no extra capabilities needed).
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/../../requirements.yml
+
+driver:
+  name: docker
+
+platforms:
+  - name: users-cpu-001
+    image: docker.io/library/almalinux:10
+    groups:
+      - cpu
+    command: sleep infinity
+    pre_build_image: true
+    privileged: false
+  - name: users-gpu-001
+    image: docker.io/library/ubuntu:24.04
+    groups:
+      - gpu
+    command: sleep infinity
+    pre_build_image: true
+    privileged: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      roles_path: ${MOLECULE_PROJECT_DIRECTORY}/..
+      interpreter_python: auto_silent
+      stdout_callback: ansible.builtin.default
+      result_format: yaml
+  inventory:
+    links:
+      group_vars: group_vars
+
+verifier:
+  name: ansible

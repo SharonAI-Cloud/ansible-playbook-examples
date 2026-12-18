@@ -1,0 +1,14 @@
+# Variables specific to CPU nodes (AlmaLinux 10).
+# users_extra_list is merged with users_list from group_vars/all.yml by username,
+# so you can add CPU-only users or append extra keys/groups to existing users.
+---
+users_extra_list:
+  - name: almalinux
+    # Grant passwordless sudo via a validated /etc/sudoers.d/almalinux drop-in.
+    sudo_nopasswd: true
+    # Example salted SHA-512 password hash for "example" (replace before use).
+    password: "$6$9bevSZ/Lw1ZmYfXi$wxI7MDR3tki9tYo8JnrTi4T1xFC265cOjGcSbo/cY8uL51AG80J9czJs.hvfsQlR2BpCyZymhX5SPVPQvj0c/."
+    # Replace [] with your real SSH public key(s) before running:
+    #   authorized_keys:
+    #     - "ssh-ed25519 AAAA... you@example.com"
+    authorized_keys: []

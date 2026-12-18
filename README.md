@@ -1,11 +1,11 @@
 # ansible-playbook-examples
 
-Minimal, annotated example Ansible playbook and self-contained roles for configuring Linux hosts (Ubuntu 22.04 `jammy` / 24.04 `noble`). Use this repository as a starting point and add your own inventories, groups, and roles to automate the rest of your fleet.
+Minimal, annotated example Ansible playbook and self-contained roles for configuring Linux hosts (AlmaLinux 10 for CPU nodes and Ubuntu 24.04 `noble` for GPU nodes). Use this repository as a starting point and add your own inventories, groups, and roles to automate the rest of your fleet.
 
 Included roles:
 
 - **`roles/users`** — create/update/remove users, manage `authorized_keys`, merge per-group additive users/keys via `users_extra_list`, and configure `visudo`-validated passwordless `/etc/sudoers.d/` drop-ins.
-- **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over `50-cloud-init.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
+- **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over distro drop-ins such as `50-cloud-init.conf` and `50-redhat.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
 
 ## Repository Layout
 
@@ -15,24 +15,26 @@ Included roles:
 │   └── workflows/
 │       └── ci.yml             # CI workflow (yamllint, ansible-lint, syntax & inventory checks)
 ├── ansible.cfg                # Loads roles from ./roles; no default inventory (forces -i)
-├── mise.toml                  # Optional Python + .venv + Galaxy setup tasks
+├── mise.toml                  # Optional Python + .venv + Galaxy + Molecule tasks
 ├── prek.toml                  # Linting hooks (builtin + yamllint + ansible-lint)
 ├── requirements.yml           # Required Galaxy collection (ansible.posix)
 ├── inventories/
 │   └── example/
-│       ├── hosts.yml          # Example hosts (using documentation IPs)
+│       ├── hosts.yml          # Example hosts (cpu = AlmaLinux 10, gpu = Ubuntu 24.04)
 │       └── group_vars/
-│           └── all.yml        # Shared users, SSH keys, and SSH hardening settings
+│           ├── all.yml        # Shared users and SSH hardening settings
+│           ├── cpu.yml        # CPU-node (AlmaLinux 10) extra users/overrides
+│           └── gpu.yml        # GPU-node (Ubuntu 24.04) extra users/overrides
 ├── playbooks/
 │   └── site.yml               # Entry-point playbook (runs users, then ssh)
 └── roles/
-    ├── users/                 # Self-contained user & authorized_keys role
-    └── ssh/                   # Self-contained OpenSSH hardening role
+    ├── users/                 # Self-contained user & authorized_keys role (with molecule/)
+    └── ssh/                   # Self-contained OpenSSH hardening role (with molecule/)
 ```
 
 ## Prerequisites
 
-Target hosts need Python 3 and an OpenSSH server reachable over SSH with a user that has `sudo` privileges (defaults to `ubuntu` in `inventories/example/hosts.yml`).
+Target hosts need Python 3 and an OpenSSH server reachable over SSH with a user that has `sudo` privileges (`almalinux` on `cpu` nodes and `ubuntu` on `gpu` nodes in `inventories/example/hosts.yml`).
 
 ### Option A: Using `mise`
 
@@ -54,7 +56,7 @@ ansible-galaxy collection install -r requirements.yml --force
 ## Before You Run
 
 1. Update `inventories/example/hosts.yml` with your host IPs/hostnames and `ansible_user`.
-2. Edit `inventories/example/group_vars/all.yml`:
+2. Edit `inventories/example/group_vars/all.yml`, `cpu.yml`, and `gpu.yml`:
    - Add your real SSH public key(s) to `authorized_keys` (they are intentionally left empty as `[]` in this example).
    - Replace the example `password` hash (currently a salted SHA-512 hash of `example`, generated with `openssl passwd -6 example`).
 
@@ -62,17 +64,18 @@ ansible-galaxy collection install -r requirements.yml --force
 
 ## Usage
 
-Dry-run on a single host or the whole inventory first:
+Dry-run on a single host, group, or the whole inventory first:
 
 ```bash
-ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit node-001 --check --diff
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit cpu-001 --check --diff
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit gpu --check --diff
 ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --check --diff
 ```
 
-Apply to a single host or all hosts:
+Apply to a single host, group, or all hosts:
 
 ```bash
-ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit node-001
+ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml --limit cpu-001
 ansible-playbook -i inventories/example/hosts.yml playbooks/site.yml
 ```
 
@@ -99,6 +102,26 @@ sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentic
 - **Add roles**: Create new roles under `roles/<name>/` and list them in `playbooks/site.yml`.
 - **Customize defaults**: Check `roles/users/defaults/main.yml` and `roles/ssh/defaults/main.yml` for all available variables (including `users_extra_list`, `ssh_extra_config`, and `ssh_match_blocks`).
 
+## Testing with Molecule
+
+Requires Docker. Each role carries its own Molecule scenario under `roles/<name>/molecule/default/` testing AlmaLinux 10 and Ubuntu 24.04 (including an idempotence pass and `verify.yml` assertions):
+
+- **`roles/users`** runs in plain, unprivileged containers (`sleep infinity`, no `systemd`, no extra capabilities).
+- **`roles/ssh`** runs in non-privileged `systemd` containers with private cgroup v2 namespaces and `CAP_SYS_ADMIN` (only so `systemd` can remount the container's own `/sys/fs/cgroup` read-write to test the `Reload sshd` handler).
+
+```bash
+pip install --upgrade molecule "molecule-plugins[docker]"
+ansible-galaxy collection install community.docker
+# Or with mise: mise run setup-test
+
+# Test an individual role:
+(cd roles/users && molecule test)
+(cd roles/ssh && molecule test)
+
+# Or test all roles:
+mise run test
+```
+
 ## Linting & CI
 
 Local pre-commit checks:
@@ -108,4 +131,4 @@ prek install
 prek run --all-files
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `yamllint`, `ansible-lint`, `ansible-playbook --syntax-check`, and `ansible-inventory` validation automatically on pull requests and pushes to `main`.
+GitHub Actions (`.github/workflows/ci.yml`) runs `yamllint`, `ansible-lint`, `ansible-playbook --syntax-check`, and `ansible-inventory` validation automatically on pull requests and pushes to `main`. The `molecule` job runs per role in a parallel matrix **only** when files inside `roles/<name>/` change.

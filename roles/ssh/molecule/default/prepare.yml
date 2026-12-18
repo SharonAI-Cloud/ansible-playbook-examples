@@ -1,0 +1,39 @@
+# Install and start OpenSSH server so roles/ssh can validate configuration and
+# reload the running service during converge.
+---
+- name: Prepare test containers
+  hosts: all
+  become: false
+  tasks:
+    - name: Update apt cache on Debian/Ubuntu
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install sudo and OpenSSH server
+      ansible.builtin.package:
+        name:
+          - sudo
+          - openssh-server
+        state: present
+
+    - name: Ensure /run/sshd exists on Debian/Ubuntu
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Generate SSH host keys if missing
+      ansible.builtin.command:
+        cmd: /usr/bin/ssh-keygen -A
+        creates: /etc/ssh/ssh_host_ed25519_key
+
+    - name: Ensure SSH service is started and enabled
+      ansible.builtin.service:
+        name: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
+        state: started
+        enabled: true
