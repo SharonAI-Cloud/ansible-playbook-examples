@@ -7,3 +7,7 @@ system_packages_list: []
 # Useful for OS-specific package names (e.g. openssh-clients vs openssh-client)
 # or role/hardware-specific tooling.
 system_packages_extra_list: []
+
+# How long (in seconds) the APT package cache is considered fresh before
+# refreshing on Debian/Ubuntu hosts.
+system_packages_cache_valid_time: 3600
