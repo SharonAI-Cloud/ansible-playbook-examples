@@ -1,0 +1,47 @@
+# Per-role Molecule scenario for roles/ssh on AlmaLinux 10 and Ubuntu 24.04.
+#
+# Containers run WITHOUT privileged: true. Only CAP_SYS_ADMIN is granted so
+# systemd (needed by the "Reload sshd" handler) can remount each container's
+# own private cgroup2 namespace (/sys/fs/cgroup) read-write.
+---
+driver:
+  name: docker
+
+platforms:
+  - name: ssh-cpu-001
+    image: docker.io/almalinux/10-init:latest
+    command: "/bin/sh -c 'mount -o remount,rw /sys/fs/cgroup && exec /lib/systemd/systemd'"
+    pre_build_image: true
+    privileged: false
+    capabilities:
+      - SYS_ADMIN
+    cgroupns_mode: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+  - name: ssh-gpu-001
+    image: docker.io/library/ubuntu:24.04
+    dockerfile: Dockerfile.ubuntu.j2
+    command: ""
+    pre_build_image: false
+    privileged: false
+    capabilities:
+      - SYS_ADMIN
+    cgroupns_mode: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      roles_path: ${MOLECULE_PROJECT_DIRECTORY}/..
+      interpreter_python: auto_silent
+      stdout_callback: ansible.builtin.default
+      result_format: yaml
+
+verifier:
+  name: ansible

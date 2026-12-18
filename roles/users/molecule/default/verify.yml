@@ -1,0 +1,72 @@
+# Assertions verifying roles/users on AlmaLinux 10 (cpu) and Ubuntu 24.04 (gpu),
+# including users_extra_list subgroup merging and isolation.
+---
+- name: Verify users role
+  hosts: all
+  become: true
+  vars:
+    users_verify_is_cpu: "{{ 'cpu' in group_names }}"
+    users_verify_admin_user: "{{ 'almalinux' if users_verify_is_cpu else 'ubuntu' }}"
+    users_verify_other_admin_user: "{{ 'ubuntu' if users_verify_is_cpu else 'almalinux' }}"
+    users_verify_admin_group: "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
+    users_verify_expected_key_comment: "{{ 'molecule-cpu@example.com' if users_verify_is_cpu else 'molecule-gpu@example.com' }}"
+  tasks:
+    - name: Gather user account info for shared user alice
+      ansible.builtin.getent:
+        database: passwd
+        key: alice
+
+    - name: Gather user account info for subgroup admin user
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ users_verify_admin_user }}"
+
+    - name: Check that the other subgroup's user was not created
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ users_verify_other_admin_user }}"
+        fail_key: false
+      register: users_verify_other_user
+
+    - name: Assert subgroup user isolation
+      ansible.builtin.assert:
+        that:
+          - users_verify_other_user.ansible_facts.getent_passwd[users_verify_other_admin_user] is none
+
+    - name: Check alice's groups
+      ansible.builtin.command:
+        cmd: id -Gn alice
+      register: users_verify_alice_groups
+      changed_when: false
+
+    - name: Assert alice is in the OS admin group
+      ansible.builtin.assert:
+        that:
+          - users_verify_admin_group in users_verify_alice_groups.stdout.split()
+
+    - name: Check subgroup admin sudoers drop-in
+      ansible.builtin.stat:
+        path: "/etc/sudoers.d/{{ users_verify_admin_user }}"
+      register: users_verify_admin_sudoers
+
+    - name: Check alice has no NOPASSWD sudoers drop-in
+      ansible.builtin.stat:
+        path: /etc/sudoers.d/alice
+      register: users_verify_alice_sudoers
+
+    - name: Assert sudoers drop-in state and permissions
+      ansible.builtin.assert:
+        that:
+          - users_verify_admin_sudoers.stat.exists
+          - users_verify_admin_sudoers.stat.mode == '0440'
+          - not users_verify_alice_sudoers.stat.exists
+
+    - name: Read subgroup admin authorized_keys
+      ansible.builtin.slurp:
+        src: "/home/{{ users_verify_admin_user }}/.ssh/authorized_keys"
+      register: users_verify_admin_keys
+
+    - name: Assert subgroup admin authorized_keys contains expected key
+      ansible.builtin.assert:
+        that:
+          - users_verify_expected_key_comment in (users_verify_admin_keys.content | b64decode)

@@ -1,5 +1,6 @@
 # Managed by Ansible (ssh role)
-# Named 00-* so these settings take precedence over 50-cloud-init.conf (first match wins).
+# Named 00-* so these settings take precedence over distro drop-ins such as
+# 50-cloud-init.conf or 50-redhat.conf (first match wins).
 PermitRootLogin {{ ssh_permit_root_login }}
 PasswordAuthentication {{ ssh_password_authentication }}
 KbdInteractiveAuthentication {{ ssh_kbd_interactive_authentication }}

@@ -10,3 +10,21 @@ run = """
 pip install --upgrade ansible-core
 ansible-galaxy collection install -r requirements.yml --force
 """
+
+[tasks.setup-test]
+description = "Install Molecule and the Docker driver into .venv"
+run = """
+pip install --upgrade molecule "molecule-plugins[docker]"
+ansible-galaxy collection install community.docker
+"""
+
+[tasks.test]
+description = "Run Molecule Docker tests for every role"
+run = """
+for role in roles/*; do
+  if [ -d "$role/molecule" ]; then
+    echo "==> Testing $role"
+    (cd "$role" && molecule test)
+  fi
+done
+"""

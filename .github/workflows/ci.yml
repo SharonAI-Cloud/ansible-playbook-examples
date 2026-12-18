@@ -1,5 +1,7 @@
 # GitHub Actions workflow that validates YAML formatting, Ansible best
 # practices, playbook syntax, and inventory parsing on pushes and pull requests.
+# Molecule runs per role (in a parallel matrix) ONLY when files inside that
+# individual role directory (roles/<name>/) changed.
 ---
 name: CI
 
@@ -20,6 +22,47 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect changed roles
+    runs-on: ubuntu-latest
+    outputs:
+      roles: ${{ steps.detect.outputs.roles }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine changed roles with Molecule scenarios
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMRT "${PR_BASE}...${HEAD_SHA}")"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMRT "${PUSH_BEFORE}..${HEAD_SHA}")"
+          else
+            CHANGED=""
+          fi
+
+          # Emit a JSON array of unique modified roles that have a molecule/ directory.
+          ROLES_JSON="$(printf '%s\n' "$CHANGED" \
+            | awk -F/ '$1 == "roles" && NF >= 3 { print $2 }' \
+            | sort -u \
+            | while read -r role; do
+                [ -d "roles/${role}/molecule" ] && echo "$role"
+              done \
+            | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+
+          echo "Changed files:"
+          printf '%s\n' "$CHANGED"
+          echo "Roles to test: ${ROLES_JSON}"
+          echo "roles=${ROLES_JSON}" >> "$GITHUB_OUTPUT"
+
   validate:
     name: Validate Ansible & YAML
     runs-on: ubuntu-latest
@@ -53,3 +96,34 @@ jobs:
 
       - name: Validate example inventory
         run: ansible-inventory -i inventories/example/hosts.yml --list > /dev/null
+
+  molecule:
+    name: Molecule (${{ matrix.role }})
+    runs-on: ubuntu-latest
+    needs:
+      - changes
+      - validate
+    if: needs.changes.outputs.roles != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        role: ${{ fromJSON(needs.changes.outputs.roles) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Molecule and Docker driver
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core molecule "molecule-plugins[docker]"
+          ansible-galaxy collection install -r requirements.yml --force
+          ansible-galaxy collection install community.docker
+
+      - name: Run Molecule tests for ${{ matrix.role }}
+        working-directory: roles/${{ matrix.role }}
+        run: molecule test
