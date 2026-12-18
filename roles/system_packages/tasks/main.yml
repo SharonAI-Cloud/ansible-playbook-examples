@@ -3,14 +3,28 @@
   ansible.builtin.set_fact:
     system_packages_effective_list: "{{ (system_packages_list + system_packages_extra_list) | unique }}"
 
+# Refresh APT metadata on Debian/Ubuntu only (dnf refreshes metadata on demand).
+# Skipped in check mode so --check --diff runs do not mutate the APT cache.
 - name: Update apt cache on Debian/Ubuntu
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: "{{ system_packages_cache_valid_time }}"
   when:
     - ansible_facts['os_family'] == 'Debian'
     - system_packages_effective_list | length > 0
+    - not ansible_check_mode
 
+# RHEL-family gotcha: AlmaLinux/RHEL minimal images preinstall "curl-minimal"
+# (and sometimes "wget-minimal"), which conflict with the full "curl"/"wget"
+# packages and fail with a dnf depsolve error. When you need the full package,
+# use ansible.builtin.dnf with allowerasing: true:
+#
+# - name: Install curl on RHEL-family hosts (replaces curl-minimal)
+#   ansible.builtin.dnf:
+#     name: curl
+#     state: present
+#     allowerasing: true
+#   when: ansible_facts['os_family'] == 'RedHat'
 - name: Install configured system packages
   ansible.builtin.package:
     name: "{{ system_packages_effective_list }}"
