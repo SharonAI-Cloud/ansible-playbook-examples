@@ -15,9 +15,11 @@ users_list:
     # Login shell for the user (defaults to users_default_shell: /bin/bash).
     shell: /bin/bash
     # Supplementary Unix groups ("wheel" on AlmaLinux, "sudo" on Ubuntu).
+    # Referenced groups must already exist on the target host.
     groups:
       - "{{ 'wheel' if ansible_facts['os_family'] == 'RedHat' else 'sudo' }}"
     # Set to true to create /etc/sudoers.d/alice with NOPASSWD:ALL.
+    # When false, alice can only run sudo interactively if a password is set.
     sudo_nopasswd: false
     # Example salted SHA-512 password hash for the plaintext password "example".
     # Generated with: openssl passwd -6 example

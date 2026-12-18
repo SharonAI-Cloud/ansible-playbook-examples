@@ -15,6 +15,7 @@ Included roles:
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # CI workflow (yamllint, ansible-lint, syntax & inventory checks)
+├── LICENSE                    # MIT
 ├── ansible.cfg                # Loads roles from ./roles; no default inventory (forces -i)
 ├── mise.toml                  # Optional Python + .venv + Galaxy + Molecule tasks
 ├── prek.toml                  # Linting hooks (builtin + yamllint + ansible-lint)
@@ -63,6 +64,13 @@ ansible-galaxy collection install -r requirements.yml --force
    - Replace the example `password` hash (currently a salted SHA-512 hash of `example`, generated with `openssl passwd -6 example`).
 
 > **Warning**: By default, `users_authorized_keys_exclusive` is `true` (an empty `authorized_keys: []` removes any existing `~/.ssh/authorized_keys` file) and `ssh_password_authentication` is `"no"`. Add your active SSH public key and run with `--check --diff` before applying.
+>
+> **Notes**:
+> - **Supported OSes**: This repo intentionally targets **Ubuntu 24.04 (`noble`)** and **AlmaLinux 10** so `meta/main.yml` matches what is actively tested in Molecule.
+> - **Pre-existing groups**: Any Unix group listed in `users_list[].groups` must already exist on the host (`sudo` on Ubuntu, `wheel` on AlmaLinux/RHEL). Create custom groups first with `ansible.builtin.group`.
+> - **Check mode**: `ansible.posix.authorized_key` checks diffs for existing users, but is skipped for brand-new users that do not exist yet during a `--check` dry-run. `apt` cache refresh is also skipped in check mode so dry-runs stay side-effect free.
+> - **Host key checking**: `ansible.cfg` sets `host_key_checking = False` for convenient first-time bootstrap; re-enable it (remove the line or set `True`) for production fleets.
+> - **AlmaLinux `curl-minimal` / `wget-minimal`**: Minimal AlmaLinux images preinstall `curl-minimal` (and sometimes `wget-minimal`), which conflict with the full `curl`/`wget` packages. See the commented `ansible.builtin.dnf` + `allowerasing: true` example in `roles/system_packages/tasks/main.yml`.
 
 ## Usage
 
@@ -136,3 +144,7 @@ prek run --all-files
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `yamllint`, `ansible-lint`, `ansible-playbook --syntax-check`, and `ansible-inventory` validation automatically on pull requests and pushes to `main`. The `molecule` job runs per role in a parallel matrix **only** when files inside `roles/<name>/` change.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
