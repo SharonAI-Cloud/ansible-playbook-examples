@@ -8,8 +8,6 @@ Included roles:
 - **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over distro drop-ins such as `50-cloud-init.conf` and `50-redhat.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
 - **`roles/system_packages`** — install shared baseline packages (`system_packages_list`) and additive subgroup packages (`system_packages_extra_list`) across `dnf` (AlmaLinux) and `apt` (Ubuntu).
 
-> Working with an AI coding agent on this repo? See [AGENTS.md](AGENTS.md) for conventions and the validation workflow.
-
 ## Repository Layout
 
 ```text
@@ -17,7 +15,6 @@ Included roles:
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # CI workflow (yamllint, ansible-lint, syntax & inventory checks)
-├── AGENTS.md                  # Conventions & validation workflow for AI coding agents
 ├── LICENSE                    # MIT
 ├── ansible.cfg                # Loads roles from ./roles; no default inventory (forces -i)
 ├── mise.toml                  # Optional Python + .venv + Galaxy + Molecule tasks
