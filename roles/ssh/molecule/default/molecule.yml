@@ -1,8 +1,10 @@
 # Per-role Molecule scenario for roles/ssh on AlmaLinux 10 and Ubuntu 24.04.
 #
-# Containers run WITHOUT privileged: true. Only CAP_SYS_ADMIN is granted so
-# systemd (needed by the "Reload sshd" handler) can remount each container's
-# own private cgroup2 namespace (/sys/fs/cgroup) read-write.
+# Containers run WITHOUT privileged: true. CAP_SYS_ADMIN and unconfined
+# seccomp/apparmor are granted only so systemd (needed by the "Reload sshd"
+# handler) can remount each container's own private cgroup2 namespace
+# (/sys/fs/cgroup) read-write on AppArmor-enabled Linux hosts (such as GitHub
+# Actions ubuntu-latest) without exposing host devices or /proc/sys/fs/binfmt_misc.
 ---
 driver:
   name: docker
@@ -15,6 +17,9 @@ platforms:
     privileged: false
     capabilities:
       - SYS_ADMIN
+    security_opts:
+      - seccomp=unconfined
+      - apparmor=unconfined
     cgroupns_mode: private
     tmpfs:
       - /run
@@ -28,6 +33,9 @@ platforms:
     privileged: false
     capabilities:
       - SYS_ADMIN
+    security_opts:
+      - seccomp=unconfined
+      - apparmor=unconfined
     cgroupns_mode: private
     tmpfs:
       - /run
