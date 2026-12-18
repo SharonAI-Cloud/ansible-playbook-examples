@@ -24,3 +24,14 @@ users_list: []
 # users (typically set in subgroup group_vars or host_vars). Entries with the
 # same username are merged with users_list before applying.
 users_extra_list: []
+
+# Notes:
+# - Any Unix group referenced in `groups` must already exist on the target host
+#   (ansible.builtin.user fails otherwise). Create custom groups first with
+#   ansible.builtin.group, and note that the admin group is "sudo" on Ubuntu
+#   and "wheel" on AlmaLinux/RHEL.
+# - When sudo_nopasswd is false, a user in sudo/wheel needs a password set
+#   before interactive sudo can succeed.
+# - In --check mode, ansible.posix.authorized_key runs for existing users, but
+#   is skipped for users that do not exist yet (because their account/UID has
+#   not been created yet during the dry-run).

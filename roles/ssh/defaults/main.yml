@@ -1,4 +1,7 @@
 ---
+# Requires gathered facts (gather_facts: true, Ansible's default) because the
+# default expression inspects ansible_facts['os_family']. If you run this role
+# with gather_facts: false, set ssh_service_name explicitly (ssh or sshd).
 ssh_service_name: "{{ 'sshd' if ansible_facts['os_family'] == 'RedHat' else 'ssh' }}"
 ssh_dropin_dir: /etc/ssh/sshd_config.d
 ssh_dropin_file: 00-hardening.conf
@@ -15,9 +18,11 @@ ssh_extra_config: {}
 
 # Optional list of sshd Match blocks rendered after global directives and
 # terminated with "Match all" so subsequent included files are unaffected.
+# The condition is rendered verbatim after "Match" (e.g. "Group bastion-users"
+# or "User git").
 # Example:
 # ssh_match_blocks:
-#   - condition: "User jump"
+#   - condition: "Group bastion-users"
 #     settings:
 #       AllowTcpForwarding: "local"
 #       AllowAgentForwarding: "no"
