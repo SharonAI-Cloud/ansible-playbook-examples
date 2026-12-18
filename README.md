@@ -8,8 +8,6 @@ Included roles:
 - **`roles/users`** — create/update/remove users, manage `authorized_keys`, merge per-group additive users/keys via `users_extra_list`, and configure `visudo`-validated passwordless `/etc/sudoers.d/` drop-ins.
 - **`roles/ssh`** — deploy `/etc/ssh/sshd_config.d/00-hardening.conf` (takes precedence over `50-cloud-init.conf`), validate with `sshd -t`, and assert effective settings with `sshd -T`.
 
-> Working with an AI coding agent on this repo? See [AGENTS.md](AGENTS.md) for the conventions and validation workflow.
-
 ## Repository Layout
 
 ```text
@@ -17,7 +15,6 @@ Included roles:
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # CI workflow (yamllint, ansible-lint, syntax & inventory checks)
-├── AGENTS.md                # Conventions & validation workflow for AI coding agents
 ├── LICENSE                  # MIT
 ├── ansible.cfg              # Loads roles from ./roles; no default inventory (forces -i)
 ├── mise.toml                  # Optional Python + .venv + Galaxy setup tasks
@@ -115,7 +112,6 @@ sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentic
 - **Add host groups**: Define new groups under `all.children` in `hosts.yml` and place group-specific variables in `group_vars/<group>.yml`.
 - **Add roles**: Create new roles under `roles/<name>/` and list them in `playbooks/site.yml`.
 - **Customize defaults**: Check `roles/packages/defaults/main.yml`, `roles/users/defaults/main.yml` and `roles/ssh/defaults/main.yml` for all available variables (including `packages_extra_list`, `users_extra_list`, `ssh_extra_config`, and `ssh_match_blocks`).
-- **Conventions for new code**: See [AGENTS.md](AGENTS.md) for the repo's conventions and the validation workflow (also written for AI coding agents).
 
 ## Linting & CI
 
